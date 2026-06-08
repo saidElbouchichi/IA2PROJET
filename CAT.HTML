@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galerie Marrakech · Collection Éphémère</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --color-primary:        #7F1D1D;
+    --color-secondary:      #0D9488;
+    --color-accent:         #D4AF37;
+    --color-bg-dark:        #2A1009;
+    --color-bg-muted:       #3D1C11;
+    --color-text-primary:   #FDFBF7;
+    --color-text-secondary: #D4AF37;
+    --color-text-muted:     #E07A5F;
+    --font-display: 'Cormorant Garamond', serif;
+    --font-body:    'Montserrat', sans-serif;
+    --ease-spring:  cubic-bezier(0.2, 1.2, 0.4, 1);
+    --ease-circ:    cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--color-bg-dark);
+    font-family: var(--font-body);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── ROOT CONTAINER ─────────────────────────────────── */
+  #root {
+    position: relative;
+    width: 100%; height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── PERSISTENT AMBIENT ORBS ─────────────────────────── */
+  #orbs {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0;
+    animation: orbFadeIn .8s ease forwards;
+  }
+  @keyframes orbFadeIn { to { opacity: 1; } }
+
+  .orb-1 {
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, var(--color-primary), transparent 70%);
+    opacity: 0.18;
+    animation: drift1 15s ease-in-out infinite;
+  }
+  .orb-2 {
+    width: 600px; height: 600px;
+    right: 0; bottom: 0;
+    background: radial-gradient(circle, var(--color-secondary), transparent 70%);
+    opacity: 0.10;
+    animation: drift2 20s ease-in-out infinite;
+  }
+  .orb-accent {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, var(--color-accent), transparent 70%);
+    opacity: 0.12;
+    filter: blur(60px);
+    transition: left 1.2s var(--ease-circ), top 1.2s var(--ease-circ);
+  }
+
+  @keyframes drift1 {
+    0%   { transform: translate(-20%, 10%); }
+    33%  { transform: translate(80%, 60%) scale(1.5); }
+    66%  { transform: translate(10%, 20%) scale(0.8); }
+    100% { transform: translate(-20%, 10%); }
+  }
+  @keyframes drift2 {
+    0%   { transform: translate(10%, -10%); }
+    33%  { transform: translate(-50%, -60%); }
+    66%  { transform: translate(5%, -20%); }
+    100% { transform: translate(10%, -10%); }
+  }
+
+  /* ── SCENE LAYER ─────────────────────────────────────── */
+  #scenes {
+    position: absolute; inset: 0; z-index: 1;
+  }
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; align-items: center;
+    pointer-events: none;
+  }
+  .scene.entering { animation: var(--scene-in-anim, sceneDefaultIn) .7s var(--ease-circ) forwards; }
+  .scene.leaving  { animation: var(--scene-out-anim, sceneDefaultOut) .5s ease-in forwards; }
+  .scene.active   { opacity: 1; }
+  .scene.hidden   { display: none; }
+
+  /* Transition: fadeBlur (Scene 1, 5) */
+  .scene--fadeBlur { --scene-in-anim: fadeBlurIn; --scene-out-anim: fadeBlurOut; }
+  @keyframes fadeBlurIn  { from { opacity:0; filter: blur(12px); transform: scale(1.03); } to { opacity:1; filter:blur(0); transform:scale(1); } }
+  @keyframes fadeBlurOut { from { opacity:1; filter:blur(0); } to { opacity:0; filter:blur(12px); transform:scale(0.97); } }
+
+  /* Transition: clipPolygon (Scene 2) */
+  .scene--clip { --scene-in-anim: clipIn; --scene-out-anim: fadeBlurOut; }
+  @keyframes clipIn { from { clip-path: polygon(0 0,0 0,0 100%,0 100%); opacity:0; } to { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); opacity:1; } }
+
+  /* Transition: morphExpand (Scene 3) */
+  .scene--morph { --scene-in-anim: morphIn; --scene-out-anim: morphOut; }
+  @keyframes morphIn  { from { opacity:0; transform: scale(0.88); filter:blur(8px); } to { opacity:1; transform:scale(1); filter:blur(0); } }
+  @keyframes morphOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(1.12); filter:blur(8px); } }
+
+  /* Transition: wipe (Scene 4) */
+  .scene--wipe { --scene-in-anim: wipeIn; --scene-out-anim: wipeOut; }
+  @keyframes wipeIn  { from { opacity:0; transform: translateX(60px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes wipeOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(-60px); } }
+
+  /* Transition: zoomThrough (Scene 5) */
+  .scene--zoom { --scene-in-anim: zoomIn; --scene-out-anim: zoomOut; }
+  @keyframes zoomIn  { from { opacity:0; transform:scale(1.15); filter:blur(16px); } to { opacity:1; transform:scale(1); filter:blur(0); } }
+  @keyframes zoomOut { from { opacity:1; } to { opacity:0; transform:scale(0.9); } }
+
+  /* ── SHARED SCENE PARTS ──────────────────────────────── */
+  .scene__bg {
+    position: absolute; inset: 0; overflow: hidden;
+    background: var(--color-bg-dark);
+  }
+  .scene__bg img {
+    width: 100%; height: 100%; object-fit: cover;
+    animation: slowZoom 5s ease-in-out infinite alternate;
+  }
+  @keyframes slowZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+  .scene__bg .vignette {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--color-bg-dark) 0%, transparent 45%, var(--color-bg-dark) 100%);
+    opacity: 0.82;
+  }
+  .scene__content {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    display: flex; align-items: center;
+  }
+
+  /* decorative line */
+  .deco-line {
+    height: 2px; width: 0;
+    border-radius: 1px;
+    margin-bottom: 1.5rem;
+    transition: width .6s var(--ease-circ);
+  }
+  .deco-line.active { width: 48px; }
+
+  /* ── SCENE 1 – INTRO ─────────────────────────────────── */
+  #scene-1 { justify-content: center; }
+  #scene-1 .scene-center { text-align: center; max-width: 900px; padding: 0 3rem; }
+  #scene-1 .line-accent { display: block; width:0; height:1px; background:var(--color-accent); margin: 0 auto 2rem; transition: width .8s var(--ease-circ); }
+  #scene-1 .line-accent.active { width: 96px; }
+  .s1-title-1 { font-family:var(--font-display); font-size:clamp(2.5rem,6vw,6rem); font-weight:700; font-style:italic; color:var(--color-text-primary); line-height:1; display:block; }
+  .s1-title-2 { font-family:var(--font-display); font-size:clamp(2.5rem,6vw,6rem); font-weight:700; color:var(--color-text-secondary); line-height:1; margin-top:.3rem; display:block; }
+  .s1-sub { font-size:clamp(.6rem,1.5vw,1rem); color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.3em; margin-top:2rem; display:block; }
+
+  /* char-by-char entrance */
+  .char-wrap { display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .char { display: inline-block; transform: translateY(110%) rotateX(45deg); opacity:0; transition: transform .5s var(--ease-spring), opacity .4s ease; }
+  .char.active { transform: translateY(0) rotateX(0); opacity:1; }
+
+  /* ── SCENE 2, 4 – LEFT LAYOUT ────────────────────────── */
+  .layout-lr { justify-content: space-between; padding: 0 10vw; gap: 4vw; }
+  .prod-text { width: 50%; position: relative; z-index: 2; }
+  .prod-text h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem,4vw,4rem);
+    font-weight: 700; color: var(--color-text-primary);
+    line-height: 1.1; margin-bottom: 1rem;
+    opacity:0; transform: translateX(-50px);
+    transition: opacity .6s var(--ease-circ), transform .6s var(--ease-spring);
+  }
+  .prod-text h2.active { opacity:1; transform:translateX(0); }
+  .prod-text p {
+    font-size: clamp(.7rem,1.2vw,.9rem);
+    color: var(--color-text-muted); margin-bottom: 2rem;
+    line-height: 1.6;
+    opacity:0; filter:blur(10px);
+    transition: opacity .7s ease .2s, filter .7s ease .2s;
+  }
+  .prod-text p.active { opacity:1; filter:blur(0); }
+  .prod-price {
+    font-size: clamp(1.2rem,2vw,2rem); font-weight: 600;
+    color: var(--color-accent);
+    opacity:0; transform: translateY(20px);
+    transition: opacity .5s ease .4s, transform .5s ease .4s;
+  }
+  .prod-price.active { opacity:1; transform:translateY(0); }
+
+  /* ── SCENE 3 – RIGHT LAYOUT ──────────────────────────── */
+  .prod-text.right { text-align: right; align-items: flex-end; }
+  .prod-text.right h2 { transform: translateX(50px); }
+
+  .prod-img-wrap { width: 50%; position:relative; display:flex; justify-content:center; align-items:center; }
+  .prod-glow {
+    position: absolute;
+    width: 30vw; height: 30vw; border-radius: 50%;
+    filter: blur(80px); opacity:.6;
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1); opacity:.5;} 50%{transform:scale(1.2); opacity:.8;} }
+  .prod-img {
+    position:relative; z-index:2;
+    width: clamp(180px,25vw,380px); height:auto; object-fit:contain;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,.6));
+    opacity:0; transform: scale(.8) translateY(50px) rotate(-15deg);
+    transition: opacity .7s var(--ease-spring) .2s, transform .8s var(--ease-spring) .2s;
+  }
+  .prod-img.active { opacity:1; transform:scale(1) translateY(0) rotate(0deg); }
+
+  /* ── SCENE 5 – OUTRO ─────────────────────────────────── */
+  #scene-5 { justify-content: center; }
+  #scene-5 .scene-center { text-align: center; }
+  .s5-title {
+    font-family:var(--font-display); font-size:clamp(3rem,8vw,8rem); font-weight:700; font-style:italic;
+    color:var(--color-text-secondary); line-height:1;
+    opacity:0; transform:scale(.9); filter:blur(20px);
+    transition: opacity 1.5s var(--ease-circ), transform 1.5s var(--ease-circ), filter 1.5s var(--ease-circ);
+  }
+  .s5-title.active { opacity:1; transform:scale(1); filter:blur(0); }
+  .s5-line { width:0; height:2px; background:var(--color-primary); margin:2rem auto; transition: width .8s var(--ease-circ) .5s; }
+  .s5-line.active { width:128px; }
+  .s5-sub { font-size:clamp(.6rem,1.5vw,1rem); color:var(--color-text-primary); text-transform:uppercase; letter-spacing:.4em; opacity:0; transform:translateY(20px); transition: opacity 1s ease .8s, transform 1s ease .8s; }
+  .s5-sub.active { opacity:1; transform:translateY(0); }
+
+  /* ── SCENE CONTROLS BAR ──────────────────────────────── */
+  #ctrl-sensor {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 25%; z-index: 50;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    pointer-events: none;
+  }
+  #ctrl-sensor:hover #ctrl-bar { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+  #ctrl-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    background: rgba(10,4,2,.78);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(212,175,55,.15);
+    transform: translateY(100%); opacity: 0;
+    transition: transform .25s ease, opacity .2s ease;
+    pointer-events: none;
+  }
+  #ctrl-sensor:hover { pointer-events: auto; }
+
+  .ctrl-btn {
+    width: 40px; height: 40px; border-radius: 10px; border: none; cursor: pointer;
+    background: transparent; color: rgba(255,255,255,.5); font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s, color .2s;
+    flex-shrink: 0;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .ctrl-btn.locked { color: var(--color-accent); background: rgba(212,175,55,.15); }
+
+  .ctrl-divider { width: 1px; align-self: stretch; background: rgba(255,255,255,.1); flex-shrink: 0; }
+
+  #ctrl-segs { flex: 1; display: flex; align-items: center; gap: 6px; }
+  .seg-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; cursor: pointer; padding: 4px 0;
+  }
+  .seg-label { font-family: var(--font-body); font-size: .72rem; font-weight: 500; color: rgba(255,255,255,.4); transition: color .2s; }
+  .seg-btn.active .seg-label, .seg-btn:hover .seg-label { color: var(--color-accent); }
+  .seg-track { width: 100%; height: 4px; background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+  .seg-fill  { height: 100%; width: 0; background: linear-gradient(90deg,var(--color-accent),var(--color-primary)); border-radius: 4px; transition: width .06s linear; }
+
+  #ctrl-counter { font-family: var(--font-body); font-size: .85rem; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.45); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- AMBIENT ORBS -->
+  <div id="orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-accent" id="orb-accent"></div>
+  </div>
+
+  <!-- SCENES -->
+  <div id="scenes">
+
+    <!-- SCENE 1 — Intro -->
+    <div class="scene scene--fadeBlur hidden" id="scene-1">
+      <div class="scene__bg">
+        <img src="https://picsum.photos/id/177/1920/1080" alt="">
+        <div class="vignette"></div>
+      </div>
+      <div class="scene__content" style="justify-content:center">
+        <div class="scene-center" style="text-align:center;max-width:900px;padding:0 3rem">
+          <span class="line-accent" id="s1-line"></span>
+          <span class="s1-title-1" id="s1-t1"></span>
+          <span class="s1-title-2" id="s1-t2"></span>
+          <span class="s1-sub" id="s1-sub" style="opacity:0;transform:translateY(20px);transition:opacity .8s ease .2s,transform .8s ease .2s">
+            Une Collection Exclusive
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 2 — Auralis Spark -->
+    <div class="scene scene--clip hidden" id="scene-2">
+      <div class="scene__bg" style="background:var(--color-bg-dark)">
+        <img src="https://picsum.photos/id/55/1920/1080" alt="" style="opacity:.35;mix-blend-mode:overlay">
+        <div class="vignette"></div>
+      </div>
+      <div class="scene__content layout-lr">
+        <div class="prod-text">
+          <div class="deco-line" id="s2-line" style="background:var(--color-secondary)"></div>
+          <h2 id="s2-title">Auralis Spark</h2>
+          <p id="s2-desc">Bijou connecté d'exception. Finitions cuivrées rappelant les artisans des médinas. Réduction de bruit adaptative, 40h d'autonomie.</p>
+          <div class="prod-price" id="s2-price">249 €</div>
+        </div>
+        <div class="prod-img-wrap">
+          <div class="prod-glow" style="background:radial-gradient(circle,var(--color-secondary),transparent 70%)"></div>
+          <img class="prod-img" id="s2-img" src="https://picsum.photos/id/20/600/600" alt="Auralis Spark">
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 3 — Chrono Lunaris -->
+    <div class="scene scene--morph hidden" id="scene-3">
+      <div class="scene__bg" style="background:var(--color-bg-dark)">
+        <img src="https://picsum.photos/id/42/1920/1080" alt="" style="opacity:.3;mix-blend-mode:overlay">
+        <div class="vignette"></div>
+      </div>
+      <div class="scene__content layout-lr" style="flex-direction:row-reverse">
+        <div class="prod-text right">
+          <div class="deco-line" id="s3-line" style="background:var(--color-primary);margin-left:auto"></div>
+          <h2 id="s3-title" style="transform:translateX(50px)">Chrono Lunaris</h2>
+          <p id="s3-desc">Précision horlogère, bracelet cuir terracotta. Inspirée des nuits étoilées de l'Atlas. Écran AMOLED toujours actif.</p>
+          <div class="prod-price" id="s3-price">399 €</div>
+        </div>
+        <div class="prod-img-wrap">
+          <div class="prod-glow" style="background:radial-gradient(circle,var(--color-primary),transparent 70%)"></div>
+          <img class="prod-img" id="s3-img" src="https://picsum.photos/id/26/600/600" alt="Chrono Lunaris" style="transition-delay:.15s">
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 4 — MechaType Pro -->
+    <div class="scene scene--wipe hidden" id="scene-4">
+      <div class="scene__bg" style="background:var(--color-bg-dark)">
+        <img src="https://picsum.photos/id/116/1920/1080" alt="" style="opacity:.3;mix-blend-mode:overlay">
+        <div class="vignette"></div>
+      </div>
+      <div class="scene__content layout-lr">
+        <div class="prod-text">
+          <div class="deco-line" id="s4-line" style="background:var(--color-accent)"></div>
+          <h2 id="s4-title">MechaType Pro</h2>
+          <p id="s4-desc">Touches dorées et design robuste. Un mariage entre technologie moderne et zellige traditionnel. Construction aluminium RGB.</p>
+          <div class="prod-price" id="s4-price">159 €</div>
+        </div>
+        <div class="prod-img-wrap">
+          <div class="prod-glow" style="background:radial-gradient(circle,var(--color-accent),transparent 70%)"></div>
+          <img class="prod-img" id="s4-img" src="https://picsum.photos/id/0/600/600" alt="MechaType Pro" style="transition-delay:.15s">
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 5 — Outro -->
+    <div class="scene scene--zoom hidden" id="scene-5">
+      <div class="scene__bg">
+        <img src="https://picsum.photos/id/177/1920/1080" alt="" style="opacity:.35;mix-blend-mode:screen">
+        <div class="vignette" style="background:linear-gradient(to bottom,rgba(42,16,9,.85) 0%,rgba(42,16,9,.5) 50%,rgba(42,16,9,1) 100%)"></div>
+      </div>
+      <div class="scene__content" style="justify-content:center">
+        <div class="scene-center" style="text-align:center">
+          <div class="s5-title" id="s5-title">La Magie</div>
+          <div class="s5-line"  id="s5-line"></div>
+          <div class="s5-sub"   id="s5-sub">Vous Attend</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /scenes -->
+
+  <!-- CONTROLS -->
+  <div id="ctrl-sensor">
+    <div id="ctrl-bar">
+      <button class="ctrl-btn" id="btn-loop" title="Boucler cette scène">⟳</button>
+      <div class="ctrl-divider"></div>
+      <div id="ctrl-segs"></div>
+      <span id="ctrl-counter">1/5</span>
+    </div>
+  </div>
+
+</div><!-- /root -->
+
+<script>
+(function(){
+'use strict';
+
+/* ─── CONFIG ─────────────────────────────────────────────── */
+const SCENE_DURATIONS = [3500, 4000, 4000, 4000, 3500]; // ms per scene
+const SCENE_LABELS    = ['Intro','Auralis','Chrono','Mecha','Fin'];
+const TOTAL = SCENE_DURATIONS.length;
+
+/* ─── STATE ──────────────────────────────────────────────── */
+let currentScene = 0;
+let locked       = false;
+let timer        = null;
+let progressStart = null;
+let progressRaf  = null;
+
+/* ─── DOM REFS ───────────────────────────────────────────── */
+const scenes  = Array.from({length:TOTAL},(_,i)=>document.getElementById(`scene-${i+1}`));
+const btnLoop = document.getElementById('btn-loop');
+const counter = document.getElementById('ctrl-counter');
+const segsWrap= document.getElementById('ctrl-segs');
+const orbAccent = document.getElementById('orb-accent');
+
+/* ─── BUILD CONTROL SEGMENTS ─────────────────────────────── */
+const fills = [];
+SCENE_LABELS.forEach((label,i)=>{
+  const btn = document.createElement('button');
+  btn.className = 'seg-btn' + (i===0?' active':'');
+  btn.innerHTML = `<span class="seg-label">${label}</span><div class="seg-track"><div class="seg-fill"></div></div>`;
+  btn.addEventListener('click',()=>jumpTo(i));
+  segsWrap.appendChild(btn);
+  fills.push(btn.querySelector('.seg-fill'));
+});
+const segBtns = Array.from(segsWrap.querySelectorAll('.seg-btn'));
+
+/* ─── SCENE ENTRANCE ANIMATIONS ─────────────────────────── */
+// Scene 1: char-by-char
+function buildChars(el, text) {
+  el.innerHTML = '';
+  text.split('').forEach(ch => {
+    const wrap = document.createElement('span');
+    wrap.className = 'char-wrap';
+    const span = document.createElement('span');
+    span.className = 'char';
+    span.textContent = ch === ' ' ? '\u00A0' : ch;
+    wrap.appendChild(span);
+    el.appendChild(wrap);
+  });
+}
+buildChars(document.getElementById('s1-t1'), "L'Élégance");
+buildChars(document.getElementById('s1-t2'), 'de Marrakech');
+
+function activateScene1() {
+  const line = document.getElementById('s1-line');
+  const sub  = document.getElementById('s1-sub');
+  const t1   = document.getElementById('s1-t1');
+  const t2   = document.getElementById('s1-t2');
+
+  setTimeout(()=>{ line.classList.add('active'); }, 100);
+
+  // title 1 chars
+  setTimeout(()=>{
+    t1.querySelectorAll('.char').forEach((c,i)=>{
+      setTimeout(()=>c.classList.add('active'), i*55);
+    });
+  }, 300);
+
+  // title 2 chars
+  setTimeout(()=>{
+    t2.querySelectorAll('.char').forEach((c,i)=>{
+      setTimeout(()=>c.classList.add('active'), i*55);
+    });
+  }, 1000);
+
+  // subtitle
+  setTimeout(()=>{ sub.style.opacity='1'; sub.style.transform='translateY(0)'; }, 2000);
+}
+
+function resetScene1() {
+  document.getElementById('s1-line').classList.remove('active');
+  document.getElementById('s1-sub').style.opacity='0';
+  document.getElementById('s1-sub').style.transform='translateY(20px)';
+  document.getElementById('s1-t1').querySelectorAll('.char').forEach(c=>c.classList.remove('active'));
+  document.getElementById('s1-t2').querySelectorAll('.char').forEach(c=>c.classList.remove('active'));
+}
+
+function activateProductScene(suffix, reverseX) {
+  const line  = document.getElementById(`s${suffix}-line`);
+  const title = document.getElementById(`s${suffix}-title`);
+  const desc  = document.getElementById(`s${suffix}-desc`);
+  const price = document.getElementById(`s${suffix}-price`);
+  const img   = document.getElementById(`s${suffix}-img`);
+
+  setTimeout(()=>{ line.classList.add('active'); },200);
+  setTimeout(()=>{ title.classList.add('active'); },300);
+  setTimeout(()=>{ desc.classList.add('active'); },800);
+  setTimeout(()=>{ price.classList.add('active'); },1500);
+  setTimeout(()=>{ img.classList.add('active'); },300);
+}
+
+function resetProductScene(suffix) {
+  ['line','title','desc','price','img'].forEach(part=>{
+    const el = document.getElementById(`s${suffix}-${part}`);
+    if(el){ el.classList.remove('active'); }
+  });
+}
+
+function activateScene5() {
+  setTimeout(()=>{ document.getElementById('s5-title').classList.add('active'); },300);
+  setTimeout(()=>{ document.getElementById('s5-line').classList.add('active'); },1200);
+  setTimeout(()=>{ document.getElementById('s5-sub').classList.add('active'); },1500);
+}
+
+function resetScene5() {
+  ['s5-title','s5-line','s5-sub'].forEach(id=>document.getElementById(id).classList.remove('active'));
+}
+
+/* ─── ACCENT ORB POSITION ───────────────────────────────── */
+function updateOrbAccent(idx){
+  const positions=[
+    {left:'10%',  top:'20%'},
+    {left:'25%',  top:'30%'},
+    {left:'40%',  top:'50%'},
+    {left:'55%',  top:'35%'},
+    {left:'70%',  top:'25%'},
+  ];
+  const p=positions[idx]||positions[0];
+  orbAccent.style.left=p.left;
+  orbAccent.style.top=p.top;
+}
+
+/* ─── ENTER / LEAVE SCENE ───────────────────────────────── */
+function showScene(idx){
+  scenes.forEach((s,i)=>{
+    if(i!==idx){ s.classList.add('hidden'); s.classList.remove('entering','leaving','active'); }
+  });
+  const el=scenes[idx];
+  el.classList.remove('hidden','leaving');
+  el.classList.add('entering','active');
+  el.addEventListener('animationend',()=>el.classList.remove('entering'),{once:true});
+  counter.textContent=`${idx+1}/${TOTAL}`;
+  segBtns.forEach((b,i)=>b.classList.toggle('active',i===idx));
+  updateOrbAccent(idx);
+}
+
+function leaveScene(idx){
+  const el=scenes[idx];
+  el.classList.add('leaving');
+  el.addEventListener('animationend',()=>{ el.classList.add('hidden'); el.classList.remove('leaving','active'); },{once:true});
+}
+
+/* ─── ACTIVATE SCENE CONTENT ────────────────────────────── */
+function resetAllContent(){
+  resetScene1();
+  resetProductScene(2); resetProductScene(3); resetProductScene(4);
+  resetScene5();
+}
+
+function triggerContent(idx){
+  if(idx===0) activateScene1();
+  if(idx===1) activateProductScene(2, false);
+  if(idx===2) activateProductScene(3, true);
+  if(idx===3) activateProductScene(4, false);
+  if(idx===4) activateScene5();
+}
+
+/* ─── PROGRESS TICKER ───────────────────────────────────── */
+function startProgress(idx, duration){
+  if(progressRaf){ cancelAnimationFrame(progressRaf); progressRaf=null; }
+  fills.forEach((f,i)=>{ if(i!==idx) f.style.width='0%'; });
+  progressStart = performance.now();
+  function tick(){
+    const pct = Math.min(1, (performance.now()-progressStart)/duration);
+    fills[idx].style.width = (pct*100)+'%';
+    if(pct<1) progressRaf=requestAnimationFrame(tick);
+  }
+  progressRaf=requestAnimationFrame(tick);
+}
+
+/* ─── TRANSITION TO SCENE ───────────────────────────────── */
+function goTo(idx, instant){
+  clearTimeout(timer);
+  leaveScene(currentScene);
+  resetAllContent();
+  const delay = instant ? 0 : 50;
+  setTimeout(()=>{
+    currentScene=idx;
+    showScene(idx);
+    triggerContent(idx);
+    const dur=locked ? SCENE_DURATIONS[idx] : SCENE_DURATIONS[idx];
+    startProgress(idx,dur);
+    scheduleNext();
+  },delay);
+}
+
+function scheduleNext(){
+  clearTimeout(timer);
+  const dur=SCENE_DURATIONS[currentScene];
+  timer=setTimeout(()=>{
+    if(locked){ goTo(currentScene,false); }
+    else { goTo((currentScene+1)%TOTAL,false); }
+  },dur);
+}
+
+function jumpTo(idx){
+  if(idx===currentScene&&locked) return;
+  goTo(idx,false);
+}
+
+/* ─── LOOP TOGGLE ────────────────────────────────────────── */
+btnLoop.addEventListener('click',()=>{
+  locked=!locked;
+  btnLoop.classList.toggle('locked',locked);
+  btnLoop.title=locked?'Boucle scène: activée':'Boucler cette scène';
+  scheduleNext();
+});
+
+/* ─── KEYBOARD SHORTCUTS ─────────────────────────────────── */
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') goTo((currentScene+1)%TOTAL,false);
+  if(e.key==='ArrowLeft' ||e.key==='ArrowUp')   goTo((currentScene+TOTAL-1)%TOTAL,false);
+  if(e.key==='l'||e.key==='L') btnLoop.click();
+  SCENE_LABELS.forEach((_,i)=>{ if(e.key===String(i+1)) jumpTo(i); });
+});
+
+/* ─── INIT ───────────────────────────────────────────────── */
+scenes.forEach((s,i)=>{ if(i!==0) s.classList.add('hidden'); });
+showScene(0);
+triggerContent(0);
+startProgress(0, SCENE_DURATIONS[0]);
+scheduleNext();
+
+})();
+</script>
+</body>
+</html>
